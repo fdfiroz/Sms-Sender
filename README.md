@@ -23,14 +23,24 @@ The API provides a general endpoint for working with all messages:
 ```
 
 This endpoint supports both GET and POST methods:
-- GET: Retrieve all active messages
+- GET: Retrieve only unread messages by default
 - POST: Create a new message with any JSON structure
 
-##### Get All Active Messages
+##### Get Unread Messages (Default Behavior)
 
 ```
 GET /api/sms
 ```
+
+This will only return unread messages and automatically mark them as read after retrieval.
+
+##### Get All Messages (Including Read Messages)
+
+```
+GET /api/sms?include_read=true
+```
+
+Use the `include_read=true` parameter to retrieve all messages, including ones that have been previously read.
 
 **Success Response:**
 ```json
@@ -60,7 +70,8 @@ GET /api/sms
       "sender": "system",
       "timestamp": "2025-03-13T14:05:53.150978Z",
       "receivedAt": "2025-03-13T14:05:53.150992Z",
-      "expiresAt": "2025-03-13T14:15:53.150992Z"
+      "expiresAt": "2025-03-13T14:15:53.150992Z",
+      "read": false
     },
     {
       "id": 9,
@@ -75,7 +86,8 @@ GET /api/sms
       "sender": "system",
       "timestamp": "2025-03-13T14:05:47.524826Z",
       "receivedAt": "2025-03-13T14:05:47.524834Z",
-      "expiresAt": "2025-03-13T14:15:47.524834Z"
+      "expiresAt": "2025-03-13T14:15:47.524834Z",
+      "read": false
     }
   ]
 }
@@ -93,8 +105,16 @@ This route supports both GET and POST methods for retrieving and creating messag
 
 #### Get Messages for a Specific Phone Number
 
+By default, only unread messages will be returned:
+
 ```
 GET /api/sms/8005551212
+```
+
+To include previously read messages:
+
+```
+GET /api/sms/8005551212?include_read=true
 ```
 
 **Success Response:**
@@ -125,7 +145,8 @@ GET /api/sms/8005551212
       "sender": "system",
       "timestamp": "2025-03-13T14:05:53.150978Z",
       "receivedAt": "2025-03-13T14:05:53.150992Z",
-      "expiresAt": "2025-03-13T14:15:53.150992Z"
+      "expiresAt": "2025-03-13T14:15:53.150992Z",
+      "read": false
     }
   ]
 }
@@ -205,6 +226,8 @@ Content-Type: application/json
 ## Features
 
 - Flexible JSON payload acceptance - no specific format requirements
+- Only returns unread messages by default (GET requests mark messages as read)
+- Optional parameter to include previously read messages
 - PostgreSQL database storage with 10-minute expiration
 - Automatic deletion of expired messages via scheduled task
 - Comprehensive error handling
@@ -219,6 +242,7 @@ Content-Type: application/json
 - Timestamp Format: ISO 8601 (e.g., "2025-03-13T13:08:54.518817Z")
 - Message Expiration: 10 minutes after receipt
 - Cleanup Frequency: Every 60 seconds
+- Read Status: Messages are marked as read after retrieval
 - CORS Enabled: Yes, for all origins (*)
 
 ## Testing
@@ -226,8 +250,11 @@ Content-Type: application/json
 You can test the API using curl commands:
 
 ```bash
-# Get all active messages
+# Get only unread messages (default behavior)
 curl http://localhost:5000/api/sms
+
+# Get all messages including previously read ones
+curl "http://localhost:5000/api/sms?include_read=true"
 
 # Send a message with arbitrary JSON structure using the general endpoint
 curl -X POST http://localhost:5000/api/sms \
@@ -260,8 +287,11 @@ curl -X POST http://localhost:5000/api/sms/8005551212 \
   ]
 }'
 
-# Get messages for a specific phone number
+# Get only unread messages for a specific phone number
 curl http://localhost:5000/api/sms/8005551212
+
+# Get all messages for a specific phone number, including read ones
+curl "http://localhost:5000/api/sms/8005551212?include_read=true"
 ```
 
 ## Administrative API
