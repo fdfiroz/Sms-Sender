@@ -66,6 +66,18 @@
                         </div>
                     </div>
                 </div>
+                
+                <div class="mt-4">
+                    <div class="alert alert-info">
+                        <h4 class="alert-heading">Message Expiration</h4>
+                        <p>All messages are automatically deleted after 10 minutes.</p>
+                        <hr>
+                        <p class="mb-0 d-flex justify-content-between align-items-center">
+                            <span>Clean up expired messages manually:</span>
+                            <button id="cleanupBtn" class="btn btn-sm btn-outline-info">Run Cleanup</button>
+                        </p>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -83,10 +95,12 @@
         </div>
     </div>
     
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const smsForm = document.getElementById('smsForm');
             const refreshBtn = document.getElementById('refreshBtn');
+            const cleanupBtn = document.getElementById('cleanupBtn');
             const messageList = document.getElementById('messageList');
             const noMessages = document.getElementById('noMessages');
             const toast = new bootstrap.Toast(document.getElementById('toast'));
@@ -103,11 +117,20 @@
             smsForm.addEventListener('submit', function(e) {
                 e.preventDefault();
                 
-                const formData = new FormData(smsForm);
+                const phoneNumber = document.getElementById('phone_number').value;
+                const message = document.getElementById('message').value;
+                const sender = document.getElementById('sender').value;
                 
-                fetch('/send-sms', {
+                fetch('/api/sms', {
                     method: 'POST',
-                    body: formData
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        phone_number: phoneNumber,
+                        message: message,
+                        sender: sender
+                    })
                 })
                 .then(response => response.json())
                 .then(data => {
@@ -128,8 +151,28 @@
             // Refresh button click
             refreshBtn.addEventListener('click', fetchMessages);
             
+            // Cleanup button click
+            cleanupBtn.addEventListener('click', function() {
+                fetch('/api/sms/cleanup', {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        showToast('Success', data.message);
+                        fetchMessages();
+                    } else {
+                        showToast('Error', data.message);
+                    }
+                })
+                .catch(error => {
+                    showToast('Error', 'An error occurred during cleanup');
+                    console.error('Error:', error);
+                });
+            });
+            
             function fetchMessages() {
-                fetch('/messages')
+                fetch('/api/sms')
                 .then(response => response.json())
                 .then(data => {
                     if (data.status === 'success') {

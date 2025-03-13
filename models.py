@@ -1,0 +1,53 @@
+from datetime import datetime, timedelta
+from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy.orm import DeclarativeBase
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+db = SQLAlchemy(model_class=Base)
+
+
+class SMSMessage(db.Model):
+    __tablename__ = 'sms_messages'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    phone_number = db.Column(db.String(20), nullable=False, index=True)
+    message_content = db.Column(db.Text, nullable=False)
+    sender = db.Column(db.String(20), nullable=False)
+    timestamp = db.Column(db.String(50), nullable=False)  # Store as ISO string
+    received_at = db.Column(db.DateTime, default=datetime.utcnow)
+    expires_at = db.Column(db.DateTime, nullable=False)
+    
+    @classmethod
+    def create_message(cls, phone_number, message_content, sender, timestamp):
+        """Create a new SMS message with 10-minute expiration time"""
+        now = datetime.utcnow()
+        expires_at = now + timedelta(minutes=10)
+        
+        new_message = cls(
+            phone_number=phone_number,
+            message_content=message_content,
+            sender=sender,
+            timestamp=timestamp,
+            received_at=now,
+            expires_at=expires_at
+        )
+        
+        return new_message
+    
+    def to_dict(self):
+        """Convert message to dictionary for JSON response"""
+        return {
+            'id': self.id,
+            'phoneNumber': self.phone_number,
+            'message': {
+                'message': self.message_content,
+                'sender': self.sender,
+                'timestamp': self.timestamp
+            },
+            'receivedAt': self.received_at.isoformat() + 'Z',
+            'expiresAt': self.expires_at.isoformat() + 'Z'
+        }
