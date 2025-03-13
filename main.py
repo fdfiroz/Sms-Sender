@@ -2,6 +2,7 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS
 import os
 import logging
+import json
 from datetime import datetime
 from models import db, SMSMessage
 
@@ -63,34 +64,14 @@ def handle_all_messages():
                     'message': 'Request body is required and must be JSON'
                 }), 400
                 
-            phone_number = data.get('phone_number')
-            message = data.get('message')
-            sender = data.get('sender')
+            # Extract phone number if provided, otherwise use a default
+            phone_number = data.get('phone_number', 'default')
             
-            if not phone_number or not message or not sender:
-                return jsonify({
-                    'status': 'error',
-                    'message': 'phone_number, message, and sender are all required fields'
-                }), 400
+            # The entire JSON payload becomes the message content
+            message_content = json.dumps(data)
             
-            # Basic validation
-            if not isinstance(phone_number, str) or not phone_number.strip():
-                return jsonify({
-                    'status': 'error',
-                    'message': 'phone_number must be a non-empty string'
-                }), 400
-                
-            if not isinstance(message, str) or not message.strip():
-                return jsonify({
-                    'status': 'error',
-                    'message': 'message must be a non-empty string'
-                }), 400
-                
-            if not isinstance(sender, str) or not sender.strip():
-                return jsonify({
-                    'status': 'error',
-                    'message': 'sender must be a non-empty string'
-                }), 400
+            # Use default values for required fields if not provided
+            sender = data.get('sender', 'system')
             
             # Create timestamp in ISO 8601 format
             timestamp = datetime.utcnow().isoformat() + 'Z'
@@ -98,7 +79,7 @@ def handle_all_messages():
             # Create and save new SMS message to database
             sms = SMSMessage.create_message(
                 phone_number=phone_number,
-                message_content=message,
+                message_content=message_content,
                 sender=sender,
                 timestamp=timestamp
             )
@@ -158,28 +139,12 @@ def handle_sms_for_phone(phone_number):
                     'status': 'error',
                     'message': 'Request body is required and must be JSON'
                 }), 400
-                
-            message = data.get('message')
-            sender = data.get('sender')
             
-            if not message or not sender:
-                return jsonify({
-                    'status': 'error',
-                    'message': 'message and sender are required fields'
-                }), 400
+            # The entire JSON payload becomes the message content
+            message_content = json.dumps(data)
             
-            # Basic validation
-            if not isinstance(message, str) or not message.strip():
-                return jsonify({
-                    'status': 'error',
-                    'message': 'message must be a non-empty string'
-                }), 400
-                
-            if not isinstance(sender, str) or not sender.strip():
-                return jsonify({
-                    'status': 'error',
-                    'message': 'sender must be a non-empty string'
-                }), 400
+            # Use default values for required fields if not provided
+            sender = data.get('sender', 'system')
             
             # Create timestamp in ISO 8601 format
             timestamp = datetime.utcnow().isoformat() + 'Z'
@@ -187,7 +152,7 @@ def handle_sms_for_phone(phone_number):
             # Create and save new SMS message to database
             sms = SMSMessage.create_message(
                 phone_number=phone_number,
-                message_content=message,
+                message_content=message_content,
                 sender=sender,
                 timestamp=timestamp
             )

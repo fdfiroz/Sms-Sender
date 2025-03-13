@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+import json
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase
 
@@ -40,14 +41,19 @@ class SMSMessage(db.Model):
     
     def to_dict(self):
         """Convert message to dictionary for JSON response"""
+        # Try to parse the message content as JSON
+        try:
+            message_data = json.loads(self.message_content)
+        except (json.JSONDecodeError, TypeError):
+            # If it's not valid JSON, treat it as a string
+            message_data = {'content': self.message_content}
+            
         return {
             'id': self.id,
             'phoneNumber': self.phone_number,
-            'message': {
-                'message': self.message_content,
-                'sender': self.sender,
-                'timestamp': self.timestamp
-            },
+            'message': message_data,
+            'sender': self.sender,
+            'timestamp': self.timestamp,
             'receivedAt': self.received_at.isoformat() + 'Z',
             'expiresAt': self.expires_at.isoformat() + 'Z'
         }
