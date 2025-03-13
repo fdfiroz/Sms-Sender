@@ -1,22 +1,22 @@
 # SMS Forwarding API
 
-A lightweight REST API for SMS message handling built with Flask and PostgreSQL. The service stores SMS messages for 10 minutes and automatically deletes them afterward.
+A lightweight REST API for SMS message handling built with Flask and PostgreSQL. The service stores any JSON-formatted message for 10 minutes and automatically deletes it afterward.
 
 ## System Architecture
 
 The system consists of two main components:
 
-1. **Flask REST API** - Provides endpoints for sending and retrieving SMS messages.
+1. **Flask REST API** - Provides endpoints for sending and retrieving messages in any JSON format.
 
 2. **Automatic Cleanup Scheduler** - Background process that removes expired messages every 60 seconds.
 
 ## API Endpoints
 
-### SMS Message Endpoints
+### Message Endpoints
 
-#### General SMS Endpoint
+#### General Endpoint
 
-The API provides a general endpoint for working with all SMS messages:
+The API provides a general endpoint for working with all messages:
 
 ```
 /api/sms
@@ -24,9 +24,9 @@ The API provides a general endpoint for working with all SMS messages:
 
 This endpoint supports both GET and POST methods:
 - GET: Retrieve all active messages
-- POST: Create a new message (requires phone_number in the JSON payload)
+- POST: Create a new message with any JSON structure
 
-##### Get All Active SMS Messages
+##### Get All Active Messages
 
 ```
 GET /api/sms
@@ -39,26 +39,43 @@ GET /api/sms
   "count": 2,
   "data": [
     {
-      "id": 123,
-      "phoneNumber": "9876543210",
+      "id": 10,
+      "phoneNumber": "8005551212",
       "message": {
-        "message": "Test message content",
-        "sender": "+1234567890",
-        "timestamp": "2025-03-13T13:20:54.518Z"
+        "notification_type": "alert",
+        "priority": "high",
+        "user_details": {
+          "name": "John Doe",
+          "email": "john@example.com",
+          "preferences": {
+            "channel": "sms",
+            "frequency": "immediate"
+          }
+        },
+        "locations": [
+          {"id": 1, "name": "Office"},
+          {"id": 2, "name": "Home"}
+        ]
       },
-      "receivedAt": "2025-03-13T13:20:54.551Z",
-      "expiresAt": "2025-03-13T13:30:54.551Z"
+      "sender": "system",
+      "timestamp": "2025-03-13T14:05:53.150978Z",
+      "receivedAt": "2025-03-13T14:05:53.150992Z",
+      "expiresAt": "2025-03-13T14:15:53.150992Z"
     },
     {
-      "id": 124,
-      "phoneNumber": "5551234567",
+      "id": 9,
+      "phoneNumber": "default",
       "message": {
-        "message": "Another test message",
-        "sender": "+9876543210",
-        "timestamp": "2025-03-13T13:21:54.518Z"
+        "customer_id": 12345,
+        "delivery_date": "2025-03-20",
+        "price": 499.99,
+        "product": "Smart TV",
+        "status": "shipped"
       },
-      "receivedAt": "2025-03-13T13:21:54.551Z",
-      "expiresAt": "2025-03-13T13:31:54.551Z"
+      "sender": "system",
+      "timestamp": "2025-03-13T14:05:47.524826Z",
+      "receivedAt": "2025-03-13T14:05:47.524834Z",
+      "expiresAt": "2025-03-13T14:15:47.524834Z"
     }
   ]
 }
@@ -72,12 +89,12 @@ The API provides a dynamic route pattern for working with specific phone numbers
 /api/sms/{phone_number}
 ```
 
-This single route supports both GET and POST methods for retrieving and creating messages.
+This route supports both GET and POST methods for retrieving and creating messages for specific phone numbers.
 
 #### Get Messages for a Specific Phone Number
 
 ```
-GET /api/sms/9876543210
+GET /api/sms/8005551212
 ```
 
 **Success Response:**
@@ -87,53 +104,81 @@ GET /api/sms/9876543210
   "count": 1,
   "data": [
     {
-      "id": 123,
-      "phoneNumber": "9876543210",
+      "id": 10,
+      "phoneNumber": "8005551212",
       "message": {
-        "message": "Test message content",
-        "sender": "+1234567890",
-        "timestamp": "2025-03-13T13:20:54.518Z"
+        "notification_type": "alert",
+        "priority": "high",
+        "user_details": {
+          "name": "John Doe",
+          "email": "john@example.com",
+          "preferences": {
+            "channel": "sms",
+            "frequency": "immediate"
+          }
+        },
+        "locations": [
+          {"id": 1, "name": "Office"},
+          {"id": 2, "name": "Home"}
+        ]
       },
-      "receivedAt": "2025-03-13T13:20:54.551Z",
-      "expiresAt": "2025-03-13T13:30:54.551Z"
+      "sender": "system",
+      "timestamp": "2025-03-13T14:05:53.150978Z",
+      "receivedAt": "2025-03-13T14:05:53.150992Z",
+      "expiresAt": "2025-03-13T14:15:53.150992Z"
     }
   ]
 }
 ```
 
-#### Create SMS Message Using General Endpoint
+#### Create Message Using General Endpoint
 
 ```
 POST /api/sms
 Content-Type: application/json
 
 {
-  "phone_number": "9876543210",
-  "message": "Your message content here",
-  "sender": "+1234567890"
+  "customer_id": 12345,
+  "product": "Smart TV",
+  "price": 499.99,
+  "status": "shipped",
+  "delivery_date": "2025-03-20"
 }
 ```
 
-**Required Fields:**
-- `phone_number`: The recipient's phone number
-- `message`: The SMS message content
-- `sender`: The sender's identifier
+**JSON Structure:**
+- Any valid JSON object is accepted
+- If "phone_number" is included, it will be used as the recipient number, otherwise "default" is used
+- If "sender" is included, it will be used as the sender, otherwise "system" is used
 
-#### Create SMS Message for a Specific Phone Number
+#### Create Message for a Specific Phone Number
 
 ```
-POST /api/sms/9876543210
+POST /api/sms/8005551212
 Content-Type: application/json
 
 {
-  "message": "Your message content here",
-  "sender": "+1234567890"
+  "notification_type": "alert",
+  "priority": "high",
+  "user_details": {
+    "name": "John Doe",
+    "email": "john@example.com",
+    "preferences": {
+      "channel": "sms",
+      "frequency": "immediate"
+    }
+  },
+  "locations": [
+    {"id": 1, "name": "Office"},
+    {"id": 2, "name": "Home"}
+  ]
 }
 ```
 
-**Required Fields:**
-- `message`: The SMS message content
-- `sender`: The sender's identifier
+**JSON Structure:**
+- Any valid JSON object is accepted
+- The phone number from the URL is always used, ignoring any "phone_number" in the JSON payload
+- If "sender" is included, it will be used as the sender, otherwise "system" is used
 
 **Success Response:**
 ```json
@@ -141,10 +186,10 @@ Content-Type: application/json
   "status": "success",
   "message": "SMS stored successfully",
   "data": {
-    "id": 123,
-    "phoneNumber": "9876543210",
-    "receivedAt": "2025-03-13T13:20:54.551Z",
-    "expiresAt": "2025-03-13T13:30:54.551Z"
+    "id": 10,
+    "phoneNumber": "8005551212",
+    "receivedAt": "2025-03-13T14:05:53.150992Z",
+    "expiresAt": "2025-03-13T14:15:53.150992Z"
   }
 }
 ```
@@ -159,7 +204,7 @@ Content-Type: application/json
 
 ## Features
 
-- JSON payload validation
+- Flexible JSON payload acceptance - no specific format requirements
 - PostgreSQL database storage with 10-minute expiration
 - Automatic deletion of expired messages via scheduled task
 - Comprehensive error handling
@@ -170,7 +215,7 @@ Content-Type: application/json
 
 - Flask API Port: 5000
 - Dynamic Phone Number Route: `/api/sms/{phone_number}`
-- POST Request Format: JSON with required fields (message, sender)
+- POST Request Format: Any valid JSON object
 - Timestamp Format: ISO 8601 (e.g., "2025-03-13T13:08:54.518817Z")
 - Message Expiration: 10 minutes after receipt
 - Cleanup Frequency: Every 60 seconds
@@ -184,25 +229,39 @@ You can test the API using curl commands:
 # Get all active messages
 curl http://localhost:5000/api/sms
 
-# Send an SMS using the general endpoint
+# Send a message with arbitrary JSON structure using the general endpoint
 curl -X POST http://localhost:5000/api/sms \
 -H "Content-Type: application/json" \
 -d '{
-  "phone_number": "9876543210",
-  "message": "Test message from general endpoint",
-  "sender": "+1234567890"
+  "customer_id": 12345,
+  "product": "Smart TV",
+  "price": 499.99,
+  "status": "shipped",
+  "delivery_date": "2025-03-20"
 }'
 
-# Send an SMS to a specific phone number
-curl -X POST http://localhost:5000/api/sms/9876543210 \
+# Send a message with arbitrary JSON structure to a specific phone number
+curl -X POST http://localhost:5000/api/sms/8005551212 \
 -H "Content-Type: application/json" \
 -d '{
-  "message": "Test message from phone-specific endpoint",
-  "sender": "+1234567890"
+  "notification_type": "alert",
+  "priority": "high",
+  "user_details": {
+    "name": "John Doe",
+    "email": "john@example.com",
+    "preferences": {
+      "channel": "sms",
+      "frequency": "immediate"
+    }
+  },
+  "locations": [
+    {"id": 1, "name": "Office"},
+    {"id": 2, "name": "Home"}
+  ]
 }'
 
 # Get messages for a specific phone number
-curl http://localhost:5000/api/sms/9876543210
+curl http://localhost:5000/api/sms/8005551212
 ```
 
 ## Administrative API
@@ -228,6 +287,6 @@ All API endpoints follow a consistent error response format:
 
 Common HTTP status codes:
 - 200: Success
-- 400: Bad request (missing or invalid parameters)
+- 400: Bad request (missing or invalid JSON)
 - 404: Resource not found
 - 500: Server error
