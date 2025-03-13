@@ -40,19 +40,37 @@ def index():
 # General SMS endpoint to get all messages or create a new message
 @app.route('/api/sms', methods=['GET', 'POST'])
 def handle_all_messages():
-    """Handle all SMS messages - GET retrieves all, POST creates a new one"""
+    """Handle all SMS messages - GET retrieves unread messages by default, POST creates a new one"""
     try:
-        # Handle GET request - retrieve all messages
+        # Handle GET request - retrieve unread messages by default
         if request.method == 'GET':
-            # Get all non-expired messages ordered by most recent first
-            messages = SMSMessage.query.filter(
-                SMSMessage.expires_at > datetime.utcnow()
-            ).order_by(SMSMessage.received_at.desc()).all()
+            # Check if we should include already read messages
+            include_read = request.args.get('include_read', 'false').lower() == 'true'
+            
+            # Base query for non-expired messages
+            query = SMSMessage.query.filter(SMSMessage.expires_at > datetime.utcnow())
+            
+            # If not including read messages, filter for unread only
+            if not include_read:
+                query = query.filter(SMSMessage.read == False)
+                
+            # Get messages ordered by most recent first
+            messages = query.order_by(SMSMessage.received_at.desc()).all()
+            
+            # Prepare message data before marking as read
+            message_dicts = [message.to_dict() for message in messages]
+            
+            # Mark messages as read
+            for message in messages:
+                message.mark_as_read()
+            
+            # Commit the changes to the database
+            db.session.commit()
             
             return jsonify({
                 'status': 'success',
                 'count': len(messages),
-                'data': [message.to_dict() for message in messages]
+                'data': message_dicts
             })
         
         # Handle POST request - create a new message
@@ -117,18 +135,38 @@ def handle_sms_for_phone(phone_number):
                 'message': 'Invalid phone number format'
             }), 400
             
-        # Handle GET request - retrieve messages for this phone number
+        # Handle GET request - retrieve unread messages for this phone number
         if request.method == 'GET':
-            # Get messages that haven't expired yet
-            messages = SMSMessage.query.filter(
+            # Check if we should include already read messages
+            include_read = request.args.get('include_read', 'false').lower() == 'true'
+            
+            # Base query for non-expired messages for this phone number
+            query = SMSMessage.query.filter(
                 SMSMessage.phone_number == phone_number,
                 SMSMessage.expires_at > datetime.utcnow()
-            ).order_by(SMSMessage.received_at.desc()).all()
+            )
+            
+            # If not including read messages, filter for unread only
+            if not include_read:
+                query = query.filter(SMSMessage.read == False)
+                
+            # Get messages ordered by most recent first
+            messages = query.order_by(SMSMessage.received_at.desc()).all()
+            
+            # Prepare message data before marking as read
+            message_dicts = [message.to_dict() for message in messages]
+            
+            # Mark messages as read
+            for message in messages:
+                message.mark_as_read()
+            
+            # Commit the changes to the database
+            db.session.commit()
             
             return jsonify({
                 'status': 'success',
                 'count': len(messages),
-                'data': [message.to_dict() for message in messages]
+                'data': message_dicts
             })
             
         # Handle POST request - create a new message for this phone number
