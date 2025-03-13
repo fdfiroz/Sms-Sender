@@ -5,9 +5,12 @@ import os
 import requests
 from datetime import datetime
 
-# Configure logging
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+# Configure logging with a more detailed format
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger("sms_scheduler")
 
 class ExpiryScheduler:
     """
@@ -54,12 +57,16 @@ class ExpiryScheduler:
             
     def _cleanup_expired_messages(self):
         """Call the cleanup API endpoint to remove expired messages"""
+        logger.info("Running scheduled cleanup of expired messages...")
         try:
             response = requests.post("http://localhost:5000/api/sms/cleanup")
             if response.status_code == 200:
                 data = response.json()
-                if data.get('count', 0) > 0:
-                    logger.info(f"Cleaned up {data.get('count')} expired messages")
+                count = data.get('count', 0)
+                if count > 0:
+                    logger.info(f"Cleaned up {count} expired messages")
+                else:
+                    logger.info("No expired messages to clean up")
             else:
                 logger.warning(f"Cleanup request failed: {response.status_code}")
         except requests.RequestException as e:
